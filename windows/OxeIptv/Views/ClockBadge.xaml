@@ -1,0 +1,10 @@
+<UserControl x:Class="OxeIptv.Views.ClockBadge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="#99000000" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16,6">
+        <StackPanel>
+            <TextBlock x:Name="TimeText" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" />
+            <TextBlock x:Name="DateText" FontSize="12" Foreground="{StaticResource Text2}" HorizontalAlignment="Right" />
+        </StackPanel>
+    </Border>
+</UserControl>

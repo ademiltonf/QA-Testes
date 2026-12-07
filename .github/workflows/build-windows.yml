@@ -1,0 +1,52 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [oxe-apps]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compilar
+        shell: pwsh
+        run: |
+          dotnet publish windows/OxeIptv/OxeIptv.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -o out 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          Select-String -Path build.log -Pattern ': error ' | Select-Object -First 30 | ForEach-Object {
+            $l = $_.Line -replace '::', ':'
+            Write-Output "::error title=Falha na compilacao::$l"
+          }
+          if ($code -ne 0) { exit $code }
+
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Versão portátil (zip)
+        shell: pwsh
+        run: Compress-Archive -Path out\* -DestinationPath OXEIPTVPLAYER-Portatil.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OXEIPTVPLAYER-Windows-Instalador
+          path: windows/Output/OXEIPTVPLAYER-Instalador.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OXEIPTVPLAYER-Windows-Portatil
+          path: OXEIPTVPLAYER-Portatil.zip

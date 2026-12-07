@@ -1,0 +1,49 @@
+<UserControl x:Class="OxeIptv.Views.DetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:OxeIptv.Core">
+    <Grid>
+        <!-- Fundo do filme, escurecido -->
+        <Image x:Name="Backdrop" Stretch="UniformToFill" Opacity="0.55" />
+        <Rectangle>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#F50B0B0B" Offset="0" />
+                    <GradientStop Color="#C00B0B0B" Offset="0.55" />
+                    <GradientStop Color="#600B0B0B" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="48,24,48,24">
+                <Button Style="{StaticResource IconButton}" Content="←" HorizontalAlignment="Left" Click="Back_Click" ToolTip="Voltar (Esc)" />
+                <Grid Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Surface2}" CornerRadius="10" Height="345" VerticalAlignment="Top">
+                        <Image x:Name="Poster" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="28,0,0,0" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock x:Name="TitleText" FontSize="34" FontWeight="Bold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="Meta" Foreground="{StaticResource OrangeLight}" FontSize="15" Margin="0,8,0,0" />
+                        <TextBlock x:Name="Plot" Foreground="#E6FFFFFF" FontSize="16" LineHeight="26" TextWrapping="Wrap" Margin="0,16,0,0"
+                                   Text="Carregando informações…" />
+                        <TextBlock x:Name="Credits" Foreground="{StaticResource Text2}" FontSize="13.5" TextWrapping="Wrap" Margin="0,14,0,0" />
+
+                        <WrapPanel Margin="0,24,0,0">
+                            <Button x:Name="PlayButton" Style="{StaticResource PrimaryButton}" Content="▶  Assistir" Margin="0,0,10,10" Click="Play_Click" />
+                            <Button x:Name="RestartButton" Style="{StaticResource SecondaryButton}" Content="Do início" Margin="0,0,10,10"
+                                    Visibility="Collapsed" Click="Restart_Click" />
+                            <Button x:Name="TrailerButton" Style="{StaticResource SecondaryButton}" Content="🎬  Ver trailer" Margin="0,0,10,10"
+                                    Visibility="Collapsed" Click="Trailer_Click" />
+                            <Button x:Name="FavButton" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10" Click="Fav_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

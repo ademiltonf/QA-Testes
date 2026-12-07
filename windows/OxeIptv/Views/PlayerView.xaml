@@ -1,0 +1,87 @@
+<UserControl x:Class="OxeIptv.Views.PlayerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             Background="Black">
+    <UserControl.Resources>
+        <Style x:Key="PlayerButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Background" Value="#99000000" />
+            <Setter Property="BorderBrush" Value="#33FFFFFF" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <vlc:VideoView x:Name="Video" Background="Black">
+        <!-- Tudo aqui dentro fica por cima do vídeo -->
+        <Grid x:Name="Overlay" Background="Transparent" MouseMove="Overlay_MouseMove" MouseLeftButtonDown="Overlay_MouseDown">
+            <Grid x:Name="Controls">
+                <!-- Topo: voltar + título -->
+                <Border VerticalAlignment="Top" Padding="24,18,24,40">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#CC000000" Offset="0" />
+                            <GradientStop Color="#00000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource PlayerButton}" Content="←" ToolTip="Voltar (Esc)" Click="Back_Click" />
+                        <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TitleText" FontSize="22" FontWeight="Bold" Foreground="White" />
+                            <TextBlock x:Name="HintText" FontSize="12" Foreground="#CCFFFFFF" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Base: barra de progresso + botões -->
+                <Border VerticalAlignment="Bottom" Padding="24,40,24,18">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#E6000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel>
+                        <Grid x:Name="SeekRow" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TimeText" Text="0:00" Foreground="White" VerticalAlignment="Center" Width="70" />
+                            <Slider x:Name="Seek" Grid.Column="1" Minimum="0" Maximum="1" VerticalAlignment="Center" Focusable="False"
+                                    IsMoveToPointEnabled="True"
+                                    PreviewMouseDown="Seek_MouseDown" PreviewMouseUp="Seek_MouseUp" />
+                            <TextBlock x:Name="LengthText" Grid.Column="2" Text="0:00" Foreground="White" VerticalAlignment="Center"
+                                       Width="70" TextAlignment="Right" />
+                        </Grid>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="PrevButton" Style="{StaticResource PlayerButton}" Content="⏮" ToolTip="Anterior" Click="Prev_Click" />
+                                <Button x:Name="PlayButton" Style="{StaticResource PlayerButton}" Content="⏸" ToolTip="Pausar / continuar (Espaço)"
+                                        Background="{StaticResource Orange}" Click="Play_Click" />
+                                <Button x:Name="NextButton" Style="{StaticResource PlayerButton}" Content="⏭" ToolTip="Próximo" Click="Next_Click" />
+                                <Button x:Name="FavButton" Style="{StaticResource PlayerButton}" Content="☆" ToolTip="Favoritar" Click="Fav_Click" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock Text="🔊" Foreground="White" FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Slider x:Name="VolumeSlider" Width="130" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                                        Focusable="False" IsMoveToPointEnabled="True" ValueChanged="Volume_Changed" />
+                                <Button Style="{StaticResource PlayerButton}" Content="⛶" ToolTip="Tela cheia (F)" Margin="14,0,0,0"
+                                        Click="FullScreen_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Avisos no meio da tela -->
+            <Border x:Name="StatusBox" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#CC000000"
+                    CornerRadius="12" Padding="22,14" Visibility="Collapsed" IsHitTestVisible="False">
+                <TextBlock x:Name="StatusText" Foreground="White" FontSize="17" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+            </Border>
+        </Grid>
+    </vlc:VideoView>
+</UserControl>

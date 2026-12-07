@@ -1,0 +1,118 @@
+<UserControl x:Class="OxeIptv.Views.BrowseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:OxeIptv.Views"
+             xmlns:core="clr-namespace:OxeIptv.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis" />
+    </UserControl.Resources>
+    <Grid Margin="24,16,24,8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Topo -->
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource IconButton}" Content="←" Click="Back_Click" ToolTip="Voltar (Esc)" />
+            <TextBlock x:Name="TitleText" FontSize="26" FontWeight="Bold" Margin="14,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBox x:Name="Search" Grid.Column="1" Style="{StaticResource Input}" Margin="0" Tag="🔎  Buscar…"
+                 TextChanged="Search_TextChanged" />
+
+        <!-- Categorias -->
+        <ListBox x:Name="Categories" Grid.Row="1" Style="{StaticResource PlainList}" Margin="0,14,14,0"
+                 ItemContainerStyle="{StaticResource ChipItem}" DisplayMemberPath="Name"
+                 SelectionChanged="Categories_SelectionChanged" />
+
+        <!-- Canais (lista) -->
+        <ListBox x:Name="ChannelList" Grid.Row="1" Grid.Column="1" Style="{StaticResource PlainList}" Margin="0,14,0,0"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                 Visibility="Collapsed">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <ContentPresenter />
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type v:ItemVm}">
+                    <Button Style="{StaticResource CardButton}" Height="66" Margin="0,3" Padding="8,0" Click="Item_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Adicionar / remover dos favoritos" Click="Fav_Click" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="84" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Number}" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Background="{StaticResource Surface2}" CornerRadius="6" Height="48" Padding="4">
+                                <Image core:Img.Url="{Binding Image}" Stretch="Uniform" />
+                            </Border>
+                            <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="15" FontWeight="Bold" Margin="14,0"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="3" Text="★" Foreground="{StaticResource Orange}" FontSize="18" Margin="0,0,8,0"
+                                       VerticalAlignment="Center" Visibility="{Binding IsFav, Converter={StaticResource BoolVis}}" />
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Filmes e séries (capas) -->
+        <ScrollViewer x:Name="PosterScroll" Grid.Row="1" Grid.Column="1" Margin="0,14,0,0"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="PosterList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type v:ItemVm}">
+                        <Button Style="{StaticResource CardButton}" Width="160" Height="276" Margin="6" Padding="5" Click="Item_Click"
+                                VerticalContentAlignment="Top">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Adicionar / remover dos favoritos" Click="Fav_Click" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <StackPanel>
+                                <Grid Height="216">
+                                    <Border Background="{StaticResource Surface2}" CornerRadius="8">
+                                        <TextBlock Text="🎬" FontSize="34" Foreground="#4A4A4A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Image core:Img.Url="{Binding Image}" Stretch="UniformToFill" />
+                                    <Border Background="#D9000000" CornerRadius="14" Width="28" Height="28" Margin="6"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Visibility="{Binding IsFav, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="★" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Name}" FontSize="12.5" Margin="3,6,3,0" TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis" MaxHeight="36" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock x:Name="Status" Grid.Row="1" Grid.Column="1" Foreground="{StaticResource Text2}" FontSize="16"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+    </Grid>
+</UserControl>
