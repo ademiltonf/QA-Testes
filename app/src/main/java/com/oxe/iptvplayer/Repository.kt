@@ -51,6 +51,11 @@ object Repository {
 
     fun episodes(series: Entry): List<Episode> = requireSource().episodes(series)
 
+    /** Sinopse e detalhes de filme/série (null se a lista não tiver). */
+    fun movieInfo(entry: Entry): MediaInfo? = try { source?.movieInfo(entry) } catch (e: Exception) { null }
+
+    fun seriesInfo(series: Entry): MediaInfo? = try { source?.seriesInfo(series) } catch (e: Exception) { null }
+
     val supportsEpg: Boolean get() = source?.supportsEpg == true
 
     /** Programação do canal, guardada por 5 minutos. */

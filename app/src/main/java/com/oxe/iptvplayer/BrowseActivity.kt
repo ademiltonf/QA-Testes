@@ -217,10 +217,7 @@ class BrowseActivity : AppCompatActivity() {
                 Repository.playQueue = items.map { PlayItem(it.name, it.url.orEmpty(), it.image, it) }
                 startActivity(PlayerActivity.intent(this, position, live = true))
             }
-            ContentType.MOVIE -> {
-                Repository.playQueue = listOf(PlayItem(e.name, e.url.orEmpty(), e.image, e))
-                startActivity(PlayerActivity.intent(this, 0, live = false))
-            }
+            ContentType.MOVIE -> MovieDetailActivity.start(this, e)
             ContentType.SERIES -> SeriesActivity.start(this, e)
         }
     }

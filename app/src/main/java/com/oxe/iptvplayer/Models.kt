@@ -25,6 +25,20 @@ data class Episode(
     val image: String?
 )
 
+/** Informações de um filme ou série (sinopse, ano, nota, trailer...). */
+data class MediaInfo(
+    val plot: String? = null,
+    val genre: String? = null,
+    val year: String? = null,
+    val rating: String? = null,
+    val duration: String? = null,
+    val director: String? = null,
+    val cast: String? = null,
+    val trailer: String? = null,
+    val backdrop: String? = null,
+    val poster: String? = null
+)
+
 /** Um programa da grade (EPG). Horários em milissegundos. */
 data class Program(val title: String, val start: Long, val end: Long)
 

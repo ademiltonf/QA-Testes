@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Escurece o fundo para o texto da sinopse ficar legível -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#F50B0B0B" android:centerColor="#C00B0B0B" android:endColor="#600B0B0B" />
+</shape>

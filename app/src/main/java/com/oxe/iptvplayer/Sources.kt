@@ -20,6 +20,51 @@ interface ContentSource {
     /** Grade de programação do canal (se a lista tiver). */
     val supportsEpg: Boolean get() = false
     fun epg(entry: Entry): List<Program> = emptyList()
+
+    /** Sinopse e detalhes (listas M3U não têm). */
+    fun movieInfo(entry: Entry): MediaInfo? = null
+    fun seriesInfo(series: Entry): MediaInfo? = null
+}
+
+/** Primeiro texto preenchido entre os campos possíveis. */
+private fun JSONObject.str(vararg keys: String): String? {
+    for (k in keys) {
+        val v = opt(k) ?: continue
+        val s = when (v) {
+            is JSONArray -> (0 until v.length()).mapNotNull { v.optString(it).nullIfBlank() }.joinToString(", ")
+            else -> v.toString()
+        }.trim()
+        if (s.isNotEmpty() && s != "null" && s != "0") return s
+    }
+    return null
+}
+
+/** Lê o bloco "info" que o Xtream manda para filmes e séries. */
+private fun parseInfo(o: JSONObject): MediaInfo {
+    val year = o.str("releasedate", "release_date", "releaseDate", "year")
+        ?.takeIf { it.length >= 4 && it.take(4).all(Char::isDigit) }?.take(4)
+    val rating = o.str("rating")?.replace(",", ".")?.toDoubleOrNull()?.takeIf { it > 0 }
+        ?: o.str("rating_5based")?.toDoubleOrNull()?.takeIf { it > 0 }?.times(2)
+    val duration = o.str("duration")?.let { d ->
+        val p = d.split(":").mapNotNull { it.toIntOrNull() }
+        if (p.size >= 2) {
+            val h = p[0]; val m = p[1]
+            if (h > 0) "${h}h ${m}min" else "${m} min"
+        } else d
+    } ?: o.str("episode_run_time")?.toIntOrNull()?.takeIf { it > 0 }?.let { "$it min" }
+        ?: o.str("duration_secs")?.toIntOrNull()?.takeIf { it > 0 }?.let { "${it / 60} min" }
+    return MediaInfo(
+        plot = o.str("plot", "description", "overview"),
+        genre = o.str("genre"),
+        year = year,
+        rating = rating?.let { "%.1f".format(java.util.Locale.US, it) },
+        duration = duration,
+        director = o.str("director"),
+        cast = o.str("cast", "actors"),
+        trailer = o.str("youtube_trailer", "trailer"),
+        backdrop = firstImage(o, "backdrop_path", "backdrop"),
+        poster = firstImage(o, "movie_image", "cover_big", "cover")
+    )
 }
 
 private fun JSONArray.objects(): List<JSONObject> =
@@ -115,10 +160,28 @@ class XtreamSource(account: Account) : ContentSource {
         s
     }
 
-    override fun episodes(series: Entry): List<Episode> {
+    override fun movieInfo(entry: Entry): MediaInfo? {
+        val text = api("get_vod_info", "&vod_id=${entry.id}").trim()
+        if (!text.startsWith("{")) return null
+        return JSONObject(text).optJSONObject("info")?.let { parseInfo(it) }
+    }
+
+    /** get_series_info traz episódios e sinopse juntos: guarda para não pedir duas vezes. */
+    private val seriesCache = HashMap<String, JSONObject>()
+
+    @Synchronized
+    private fun seriesRoot(series: Entry): JSONObject? {
+        seriesCache[series.id]?.let { return it }
         val text = api("get_series_info", "&series_id=${series.id}").trim()
-        if (!text.startsWith("{")) return emptyList()
-        val root = JSONObject(text)
+        if (!text.startsWith("{")) return null
+        return JSONObject(text).also { seriesCache[series.id] = it }
+    }
+
+    override fun seriesInfo(series: Entry): MediaInfo? =
+        seriesRoot(series)?.optJSONObject("info")?.let { parseInfo(it) }
+
+    override fun episodes(series: Entry): List<Episode> {
+        val root = seriesRoot(series) ?: return emptyList()
         val out = mutableListOf<Episode>()
 
         fun addAll(arr: JSONArray, seasonKey: Int?) {

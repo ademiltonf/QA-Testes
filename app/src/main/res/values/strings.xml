@@ -185,6 +185,17 @@
     <string name="remote_turn_off">Desligar controle</string>
     <string name="remote_turn_on">Ligar controle</string>
 
+    <!-- Detalhes do filme / série -->
+    <string name="detail_play">Assistir</string>
+    <string name="detail_resume">Continuar de %1$s</string>
+    <string name="detail_restart">Do início</string>
+    <string name="detail_trailer">Ver trailer</string>
+    <string name="detail_favorited">Nos favoritos</string>
+    <string name="detail_no_plot">Sinopse não disponível nesta lista.</string>
+    <string name="detail_director">Direção: %1$s</string>
+    <string name="detail_cast">Elenco: %1$s</string>
+    <string name="trailer_no_app">Nenhum app para abrir o trailer. Instale o YouTube.</string>
+
     <!-- Player -->
     <string name="channel_info">%1$d. %2$s</string>
     <string name="play_error">Não foi possível reproduzir (%1$s).</string>

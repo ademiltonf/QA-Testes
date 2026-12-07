@@ -73,6 +73,10 @@
             android:windowSoftInputMode="stateHidden|adjustPan" />
 
         <activity
+            android:name=".MovieDetailActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".SeriesActivity"
             android:exported="false" />
 

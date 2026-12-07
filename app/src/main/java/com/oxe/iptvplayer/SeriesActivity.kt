@@ -91,6 +91,31 @@ class SeriesActivity : AppCompatActivity() {
         }
 
         load()
+        loadInfo()
+    }
+
+    /** Sinopse, ano, gênero, nota e trailer da série. */
+    private fun loadInfo() {
+        lifecycleScope.launch {
+            val info = withContext(Dispatchers.IO) { Repository.seriesInfo(series) } ?: return@launch
+            val meta = listOfNotNull(info.year, info.genre, info.rating?.let { "★ $it" }).joinToString("  ·  ")
+            findViewById<TextView>(R.id.series_meta).apply {
+                text = meta
+                isVisible = meta.isNotEmpty()
+            }
+            findViewById<TextView>(R.id.series_plot).apply {
+                text = info.plot.orEmpty()
+                isVisible = info.plot != null
+            }
+            val trailer = info.trailer
+            findViewById<Button>(R.id.trailer_button).apply {
+                isVisible = trailer != null
+                if (trailer != null) setOnClickListener { Trailer.open(this@SeriesActivity, trailer) }
+            }
+            if (series.image == null && info.poster != null) {
+                findViewById<ImageView>(R.id.cover).load(info.poster)
+            }
+        }
     }
 
     private fun load() {

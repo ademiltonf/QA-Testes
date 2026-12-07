@@ -51,6 +51,40 @@
                 android:textColor="@color/orange_light"
                 android:textSize="14sp" />
 
+            <TextView
+                android:id="@+id/series_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text2"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/series_plot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:maxLines="4"
+                android:maxWidth="720dp"
+                android:textColor="#E6FFFFFF"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/trailer_button"
+                style="@style/OxeButtonSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:drawableStart="@drawable/ic_movie"
+                android:drawablePadding="8dp"
+                android:minHeight="44dp"
+                android:text="@string/detail_trailer"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <Button
                 android:id="@+id/fav_button"
                 style="@style/OxeButtonSecondary"
