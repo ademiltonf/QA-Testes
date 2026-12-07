@@ -103,10 +103,12 @@ class HomeActivity : AppCompatActivity() {
         Prefs.markRefreshed(this)
         loadExpiry()
         findViewById<View>(R.id.tile_live).requestFocus()
+        Updater.check(this)
     }
 
     override fun onResume() {
         super.onResume()
+        Updater.resume(this)
         if (BuildConfig.PRO) {
             // Teste acabou (ou aparelho bloqueado)? Volta para a tela de ativação.
             if (!License.allowedOffline(this)) {

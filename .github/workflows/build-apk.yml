@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,3 +57,23 @@ jobs:
         with:
           name: OXEIPTVPRO-apk
           path: OXEIPTVPRO.apk
+
+      # Publica a versão para a atualização automática dentro do app
+      - name: Publicar atualização (release oxe-latest)
+        if: github.ref == 'refs/heads/oxe-apps'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          codes=($(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts))
+          names=($(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | tr ' ' '_'))
+          notes=$(git log -1 --pretty=%s)
+          python3 - "${codes[0]}" "${names[0]//_/ }" "${codes[1]}" "${names[1]//_/ }" "$notes" <<'PY'
+          import json, sys
+          c1, n1, c2, n2, notes = sys.argv[1:]
+          json.dump({"player": {"code": int(c1), "name": n1, "file": "OXEIPTVPLAYER.apk"},
+                     "pro": {"code": int(c2), "name": n2, "file": "OXEIPTVPRO.apk"},
+                     "notes": notes}, open("version.json", "w"), ensure_ascii=False)
+          PY
+          cat version.json
+          gh release view oxe-latest >/dev/null 2>&1 || gh release create oxe-latest --target oxe-apps --title "OXEIPTV - versão mais recente" --notes "Atualização automática dos apps OXEIPTVPLAYER e OXEIPTVPRO."
+          gh release upload oxe-latest OXEIPTVPLAYER.apk OXEIPTVPRO.apk version.json --clobber

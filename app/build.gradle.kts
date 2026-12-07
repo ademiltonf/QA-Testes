@@ -24,15 +24,15 @@ android {
         create("player") {
             dimension = "edition"
             applicationId = "com.oxe.iptvplayer"
-            versionCode = 8
-            versionName = "6.2"
+            versionCode = 9
+            versionName = "6.3"
             buildConfigField("boolean", "PRO", "false")
         }
         create("pro") {
             dimension = "edition"
             applicationId = "com.oxe.iptvpro"
-            versionCode = 6
-            versionName = "1.5 PRO"
+            versionCode = 7
+            versionName = "1.6 PRO"
             buildConfigField("boolean", "PRO", "true")
         }
     }
