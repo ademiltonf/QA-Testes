@@ -199,6 +199,8 @@
     <!-- Player -->
     <string name="channel_info">%1$d. %2$s</string>
     <string name="play_error">Não foi possível reproduzir (%1$s).</string>
+    <string name="play_error_forbidden">o servidor recusou, erro %1$d: confira se a lista está ativa ou se o limite de telas foi atingido</string>
+    <string name="play_error_not_found">o servidor não tem esse vídeo, erro 404</string>
     <string name="prev_channel">Anterior</string>
     <string name="next_channel">Próximo</string>
 </resources>

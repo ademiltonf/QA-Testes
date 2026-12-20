@@ -41,6 +41,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -60,6 +61,17 @@ class PlayerActivity : AppCompatActivity() {
         private const val EXTRA_URL = "direct_url"
         private const val EXTRA_TITLE = "direct_title"
         private const val EXTRA_IMAGE = "direct_image"
+
+        /** Identificações que os painéis IPTV costumam aceitar, em ordem de tentativa. */
+        private val USER_AGENTS = listOf(
+            Http.USER_AGENT,
+            "VLC/3.0.20 LibVLC/3.0.20",
+            "IPTVSmartersPlayer",
+            "okhttp/4.12.0"
+        )
+
+        /** Última identificação que funcionou: as próximas reproduções já começam por ela. */
+        private var workingUserAgent: String? = null
 
         /** Abre um vídeo direto (lembrete, controle remoto, continuar assistindo). */
         fun directExtras(url: String, title: String, image: String?, live: Boolean) = Bundle().apply {
@@ -94,6 +106,11 @@ class PlayerActivity : AppCompatActivity() {
     private var index = 0
     private var live = false
     private var resumePosition = 0L
+    private var httpFactory: DefaultHttpDataSource.Factory? = null
+    /** Combinações (endereço, identificação) a tentar para o vídeo atual. */
+    private var variants: List<Pair<String, String>> = emptyList()
+    private var attempt = 0
+    private var retriedFromStart = false
     private lateinit var remindButton: Button
     private var nextProgram: Program? = null
     private val queue get() = Repository.playQueue
@@ -193,11 +210,12 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun initPlayer() {
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(Http.USER_AGENT)
+            .setUserAgent(workingUserAgent ?: Http.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
 
+        httpFactory = http
         val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http))
 
         player = ExoPlayer.Builder(this)
@@ -209,12 +227,14 @@ class PlayerActivity : AppCompatActivity() {
                 p.playWhenReady = true
                 p.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
-                        errorText.text = getString(R.string.play_error, error.errorCodeName)
-                        errorText.visibility = View.VISIBLE
+                        handlePlayError(error)
                     }
 
                     override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_READY) errorText.visibility = View.GONE
+                        if (state == Player.STATE_READY) {
+                            errorText.visibility = View.GONE
+                            variants.getOrNull(attempt)?.let { workingUserAgent = it.second }
+                        }
                         if (state == Player.STATE_ENDED && !live) {
                             queue.getOrNull(index)?.let { WatchProgress.remove(this@PlayerActivity, it.url) }
                         }
@@ -240,6 +260,64 @@ class PlayerActivity : AppCompatActivity() {
         if (::playerView.isInitialized) playerView.player = null
     }
 
+    /**
+     * Monta as tentativas para um endereço: primeiro o original com cada identificação,
+     * depois (em links Xtream) as outras extensões. Muitos painéis recusam com 403/404
+     * quando não reconhecem o player ou quando a extensão não é a que eles esperam.
+     */
+    private fun buildVariants(url: String): List<Pair<String, String>> {
+        val agents = (listOfNotNull(workingUserAgent) + USER_AGENTS).distinct()
+        val urls = mutableListOf(url)
+        val match = Regex("""^(.*/(?:series|movie|live)/[^/]+/[^/]+/[^/.?]+)\.([A-Za-z0-9]+)$""").find(url)
+        if (match != null) {
+            val (stem, ext) = match.destructured
+            val alts = if ("/live/" in url) listOf("m3u8", "ts") else listOf("mp4", "mkv", "m3u8")
+            alts.filter { !it.equals(ext, ignoreCase = true) }.forEach { urls += "$stem.$it" }
+        }
+        return urls.flatMap { u -> agents.map { a -> u to a } }
+    }
+
+    private fun startAttempt() {
+        val (url, agent) = variants.getOrNull(attempt) ?: return
+        httpFactory?.setUserAgent(agent)
+        val builder = MediaItem.Builder().setUri(url)
+        if (url.lowercase().contains(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        errorText.visibility = View.GONE
+        player?.run {
+            if (!live && resumePosition > 0) setMediaItem(builder.build(), resumePosition)
+            else setMediaItem(builder.build())
+            prepare()
+        }
+    }
+
+    private fun handlePlayError(error: PlaybackException) {
+        val code = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+        val httpFailure = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+            error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+        // Posição salva além do fim do arquivo: recomeça do início uma vez
+        if (code == 416 && resumePosition > 0 && !retriedFromStart) {
+            retriedFromStart = true
+            resumePosition = 0
+            startAttempt()
+            return
+        }
+        if (httpFailure && attempt + 1 < variants.size) {
+            attempt++
+            startAttempt()
+            return
+        }
+        val reason = when (code) {
+            401, 403 -> getString(R.string.play_error_forbidden, code)
+            404 -> getString(R.string.play_error_not_found)
+            null -> error.errorCodeName
+            else -> "HTTP $code"
+        }
+        errorText.text = getString(R.string.play_error, reason)
+        errorText.visibility = View.VISIBLE
+    }
+
     private fun playCurrent() {
         val item = queue[index]
         // Continuar de onde parou
@@ -251,14 +329,10 @@ class PlayerActivity : AppCompatActivity() {
                 ).show()
             }
         }
-        val builder = MediaItem.Builder().setUri(item.url)
-        if (item.url.lowercase().contains(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
-        errorText.visibility = View.GONE
-        player?.run {
-            if (!live && resumePosition > 0) setMediaItem(builder.build(), resumePosition)
-            else setMediaItem(builder.build())
-            prepare()
-        }
+        variants = buildVariants(item.url)
+        attempt = 0
+        retriedFromStart = false
+        startAttempt()
         showInfo(item)
         paintFavorite()
     }
