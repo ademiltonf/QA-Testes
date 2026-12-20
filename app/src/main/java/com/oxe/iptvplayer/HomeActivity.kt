@@ -198,13 +198,59 @@ class HomeActivity : AppCompatActivity() {
         if (Repository.account?.kind != Account.Kind.XTREAM) return
         val view = findViewById<TextView>(R.id.expiry_text)
         lifecycleScope.launch {
-            val exp = Repository.expiry ?: withContext(Dispatchers.IO) {
-                runCatching { Repository.validate() }.getOrNull()
-            }
-            if (exp != null) {
-                view.text = getString(R.string.expiry, exp)
-                view.isVisible = true
+            val st = withContext(Dispatchers.IO) { Repository.accountStatus() } ?: return@launch
+            val date = st.expiresAt?.let { dateFormat.format(java.util.Date(it)) }
+            val days = st.daysLeft()
+            when {
+                st.isExpired -> {
+                    view.text = if (date != null) getString(R.string.expiry_expired_short, date)
+                                else getString(R.string.expiry_expired_title)
+                    view.setTextColor(0xFFFF5252.toInt())
+                    view.isVisible = true
+                    showExpiryDialog(
+                        getString(R.string.expiry_expired_title),
+                        if (date != null) getString(R.string.expiry_expired_msg, date)
+                        else getString(R.string.expiry_expired_msg_nodate)
+                    )
+                }
+                date != null && days != null && days <= EXPIRY_WARN_DAYS -> {
+                    view.text = getString(R.string.expiry, date)
+                    view.setTextColor(0xFFFFA726.toInt())
+                    view.isVisible = true
+                    // Avisa uma vez por dia para não incomodar
+                    val prefs = getSharedPreferences("oxe", MODE_PRIVATE)
+                    val key = "expiry_warned_" + (Repository.account?.id ?: "")
+                    val today = System.currentTimeMillis() / 86_400_000L
+                    if (prefs.getLong(key, -1) != today) {
+                        prefs.edit().putLong(key, today).apply()
+                        val msg = when (days) {
+                            0L -> getString(R.string.expiry_soon_today, date)
+                            1L -> getString(R.string.expiry_soon_tomorrow, date)
+                            else -> getString(R.string.expiry_soon_days, days, date)
+                        }
+                        showExpiryDialog(getString(R.string.expiry_soon_title), msg)
+                    }
+                }
+                date != null -> {
+                    view.text = getString(R.string.expiry, date)
+                    view.isVisible = true
+                }
             }
         }
+    }
+
+    private fun showExpiryDialog(title: String, message: String) {
+        if (isFinishing || isDestroyed) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.expiry_ok, null)
+            .show()
+    }
+
+    companion object {
+        /** Quantos dias antes de vencer começa a avisar. */
+        private const val EXPIRY_WARN_DAYS = 3L
+        private val dateFormat = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale("pt", "BR"))
     }
 }

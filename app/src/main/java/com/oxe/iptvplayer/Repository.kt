@@ -10,6 +10,9 @@ object Repository {
         private set
     var expiry: String? = null
         private set
+    /** Última situação da assinatura consultada (para avisar que venceu). */
+    var status: AccountStatus? = null
+        private set
 
     /** O que o player vai tocar (canais da categoria, episódios da temporada...). */
     var playQueue: List<PlayItem> = emptyList()
@@ -31,6 +34,7 @@ object Repository {
         val file = AccountStore.playlistFile(ctx.applicationContext, acc.id)
         account = acc
         expiry = null
+        status = null
         synchronized(cache) { cache.clear() }
         synchronized(epgCache) { epgCache.clear() }
         source = when (acc.kind) {
@@ -41,6 +45,9 @@ object Repository {
     }
 
     fun validate(): String? = requireSource().validate().also { expiry = it }
+
+    fun accountStatus(): AccountStatus? =
+        try { source?.accountStatus() } catch (e: Exception) { null }?.also { status = it }
 
     fun catalog(type: ContentType): Catalog {
         synchronized(cache) { cache[type] }?.let { return it }

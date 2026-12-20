@@ -54,6 +54,15 @@
     <string name="logout_confirm">Deseja sair desta lista?</string>
     <string name="cancel">Cancelar</string>
     <string name="expiry">Válido até %1$s</string>
+    <string name="expiry_expired_short">Lista expirada em %1$s</string>
+    <string name="expiry_expired_title">Sua lista expirou</string>
+    <string name="expiry_expired_msg">Sua lista de IPTV venceu em %1$s. Renove com o seu fornecedor para voltar a assistir.</string>
+    <string name="expiry_expired_msg_nodate">Sua lista de IPTV está vencida. Renove com o seu fornecedor para voltar a assistir.</string>
+    <string name="expiry_soon_title">Sua lista vai vencer</string>
+    <string name="expiry_soon_days">Sua lista de IPTV vence em %1$d dias (%2$s). Renove para não ficar sem assistir.</string>
+    <string name="expiry_soon_tomorrow">Sua lista de IPTV vence amanhã (%1$s). Renove para não ficar sem assistir.</string>
+    <string name="expiry_soon_today">Sua lista de IPTV vence hoje (%1$s). Renove para não ficar sem assistir.</string>
+    <string name="expiry_ok">Entendi</string>
 
     <!-- Navegação -->
     <string name="search_hint">Buscar…</string>
@@ -200,6 +209,7 @@
     <string name="channel_info">%1$d. %2$s</string>
     <string name="play_error">Não foi possível reproduzir (%1$s).</string>
     <string name="play_error_forbidden">o servidor recusou, erro %1$d: confira se a lista está ativa ou se o limite de telas foi atingido</string>
+    <string name="play_error_expired">sua lista expirou, renove com o seu fornecedor</string>
     <string name="play_error_not_found">o servidor não tem esse vídeo, erro 404</string>
     <string name="prev_channel">Anterior</string>
     <string name="next_channel">Próximo</string>

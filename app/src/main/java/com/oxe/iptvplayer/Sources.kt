@@ -24,6 +24,16 @@ interface ContentSource {
     /** Sinopse e detalhes (listas M3U não têm). */
     fun movieInfo(entry: Entry): MediaInfo? = null
     fun seriesInfo(series: Entry): MediaInfo? = null
+
+    /** Situação da assinatura (só Xtream informa). Não dá erro se a conta estiver vencida. */
+    fun accountStatus(): AccountStatus? = null
+}
+
+/** Vencimento da lista: data em milissegundos (se houver) e se o servidor já marcou como vencida. */
+data class AccountStatus(val expiresAt: Long?, val expired: Boolean) {
+    fun daysLeft(now: Long = System.currentTimeMillis()): Long? =
+        expiresAt?.let { (it - now).floorDiv(86_400_000L) }
+    val isExpired: Boolean get() = expired || (expiresAt != null && expiresAt <= System.currentTimeMillis())
 }
 
 /** Primeiro texto preenchido entre os campos possíveis. */
@@ -104,6 +114,17 @@ class XtreamSource(account: Account) : ContentSource {
         }
         val exp = info.optString("exp_date").toLongOrNull() ?: return null
         return SimpleDateFormat("dd/MM/yyyy", Locale("pt", "BR")).format(Date(exp * 1000))
+    }
+
+    override fun accountStatus(): AccountStatus? {
+        val text = api().trim()
+        if (!text.startsWith("{")) return null
+        val info = JSONObject(text).optJSONObject("user_info") ?: return null
+        val exp = info.optString("exp_date").toLongOrNull()?.takeIf { it > 0 }?.times(1000)
+        val status = info.optString("status")
+        val expired = status.equals("Expired", ignoreCase = true) ||
+            (info.optInt("auth", 1) == 0 && exp != null && exp <= System.currentTimeMillis())
+        return AccountStatus(exp, expired)
     }
 
     override fun catalog(type: ContentType): Catalog {

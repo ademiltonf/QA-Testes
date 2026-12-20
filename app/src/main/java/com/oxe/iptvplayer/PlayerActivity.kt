@@ -309,7 +309,8 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         val reason = when (code) {
-            401, 403 -> getString(R.string.play_error_forbidden, code)
+            401, 403 -> if (Repository.status?.isExpired == true) getString(R.string.play_error_expired)
+                        else getString(R.string.play_error_forbidden, code)
             404 -> getString(R.string.play_error_not_found)
             null -> error.errorCodeName
             else -> "HTTP $code"
